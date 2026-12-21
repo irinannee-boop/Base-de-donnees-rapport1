@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau devis{% endblock %}
+{% block corps %}
+<div class="entete-page"><h1>Nouveau devis</h1><a href="{{ url_for('devis_liste') }}">Retour aux devis</a></div>
+<form class="fiche" method="post">
+  <label>Client
+    <select name="code" required>
+      <option value="">Choisir un client</option>
+      {% for c in clients %}<option value="{{ c.code }}" {% if c.code == choisi %}selected{% endif %}>{{ c.nom }}</option>{% endfor %}
+    </select>
+  </label>
+  <p class="aide">Le devis est créé en brouillon, sans numéro. Le numéro est donné au moment de l'émission.</p>
+  <div class="barre"><button class="primaire">Créer le brouillon</button></div>
+</form>
+{% endblock %}

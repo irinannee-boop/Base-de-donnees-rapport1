@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titre %}{% if nouveau %}Nouvel article{% else %}{{ a.nom }}{% endif %}{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>{% if nouveau %}Nouvel article{% else %}{{ a.nom }}{% endif %}</h1>
+  <a href="{{ url_for('articles') }}">Retour à la liste</a>
+</div>
+<form class="fiche" method="post">
+  <label>Référence <input name="ref" value="{{ a.ref or '' }}" maxlength="30" {% if nouveau %}required{% else %}disabled{% endif %}></label>
+  <label>Nom <input name="nom" value="{{ a.nom or '' }}" maxlength="70" required></label>
+  <label>Désignation <small>(unique)</small> <input name="designation" value="{{ a.designation or '' }}" maxlength="150" required></label>
+  <label>Description <input name="description" value="{{ a.description or '' }}" maxlength="255"></label>
+  <label>Famille
+    <select name="idfamille" required>
+      {% for f in familles %}<option value="{{ f.idfamille }}" {% if f.idfamille == a.idfamille %}selected{% endif %}>{{ f.nom_famille }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Prix unitaire HT (FCFA) <input name="prix_unitaire_ht" type="number" min="1" step="1" value="{{ a.prix_unitaire_ht | int if a.prix_unitaire_ht else '' }}" required></label>
+  <label>Unité
+    <select name="unite">{% for u in unites %}<option {% if u == a.unite %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>
+  </label>
+  <div class="barre"><button class="primaire">Enregistrer</button></div>
+</form>
+{% endblock %}

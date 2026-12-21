@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titre %}Familles d'articles{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>Familles d'articles</h1>
+  <a href="{{ url_for('articles') }}">Retour aux articles</a>
+</div>
+<form class="ajout" method="post">
+  <input name="nom_famille" placeholder="Nom de la nouvelle famille" maxlength="70" required>
+  <button class="primaire">Créer la famille</button>
+</form>
+<table>
+  <thead><tr><th>Famille</th><th class="num">Articles</th><th></th></tr></thead>
+  <tbody>
+  {% for f in liste %}
+    <tr>
+      <td>
+        <form class="ajout" method="post">
+          <input type="hidden" name="idfamille" value="{{ f.idfamille }}">
+          <input name="nom_famille" value="{{ f.nom_famille }}" maxlength="70" required aria-label="Nom de la famille">
+          <button>Renommer</button>
+        </form>
+      </td>
+      <td class="num"><a href="{{ url_for('articles', famille=f.idfamille) }}">{{ f.nb }}</a></td>
+      <td class="actions">
+        <form method="post" action="{{ url_for('famille_supprimer', idfamille=f.idfamille) }}" onsubmit="return confirm('Supprimer cette famille ?')"><button class="lien">Supprimer</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

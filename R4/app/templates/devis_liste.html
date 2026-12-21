@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titre %}Devis{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>Devis</h1>
+  <a class="bouton" href="{{ url_for('devis_nouveau') }}">Nouveau devis</a>
+</div>
+<form class="filtres" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Client ou numéro">
+  <select name="statut">
+    <option value="">Tous les statuts</option>
+    {% for s in ['brouillon', 'envoye', 'accepte', 'refuse', 'expire'] %}<option {% if s == statut %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <button>Filtrer</button>
+</form>
+<table>
+  <thead><tr><th>Numéro</th><th>Client</th><th>Date</th><th>Statut</th><th class="num">Total TTC</th></tr></thead>
+  <tbody>
+  {% for d in liste %}
+    <tr>
+      <td><a href="{{ url_for('devis_voir', iddoc=d.iddoc) }}">{{ d.num or 'Brouillon n° ' ~ d.iddoc }}</a></td>
+      <td>{{ d.client }}</td><td>{{ d.datecreation.strftime('%d/%m/%Y') }}</td>
+      <td><span class="etat {{ d.statut }}">{{ d.statut }}</span></td>
+      <td class="num">{{ d.ttc | fcfa }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="vide">Aucun devis.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

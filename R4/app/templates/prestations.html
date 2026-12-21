@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titre %}Prestations{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>Prestations de main-d'œuvre</h1>
+  <a class="bouton" href="{{ url_for('prestation_nouvelle') }}">Nouvelle prestation</a>
+</div>
+<form class="filtres" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Référence ou désignation">
+  <button>Rechercher</button>
+</form>
+<table>
+  <thead><tr><th>Réf.</th><th>Désignation</th><th class="num">Prix par jour et par personne</th><th></th></tr></thead>
+  <tbody>
+  {% for p in liste %}
+    <tr>
+      <td>{{ p.references_ }}</td>
+      <td><a href="{{ url_for('prestation_modifier', id_servise=p.id_servise) }}">{{ p.designation }}</a></td>
+      <td class="num">{{ p.prix_journalier | fcfa }}</td>
+      <td class="actions"><form method="post" action="{{ url_for('prestation_supprimer', id_servise=p.id_servise) }}" onsubmit="return confirm('Supprimer cette prestation ?')"><button class="lien">Supprimer</button></form></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4" class="vide">Aucune prestation.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titre %}Clients{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>{% if archives %}Clients archivés{% else %}Clients{% endif %}</h1>
+  <a class="bouton" href="{{ url_for('client_nouveau') }}">Nouveau client</a>
+</div>
+<form class="filtres" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Nom, téléphone ou NIU">
+  <label class="inline"><input type="checkbox" name="archives" value="1" {% if archives %}checked{% endif %}> Voir les archivés</label>
+  <button>Rechercher</button>
+</form>
+<table>
+  <thead><tr><th>Nom</th><th>Type</th><th>Téléphone</th><th>NIU</th><th></th></tr></thead>
+  <tbody>
+  {% for c in liste %}
+    <tr>
+      <td><a href="{{ url_for('client_modifier', code=c.code) }}">{{ c.nom }}</a></td>
+      <td>{{ c.type_client }}</td><td>{{ c.num_tel }}</td><td>{{ c.niu or '' }}</td>
+      <td class="actions">
+        {% if archives %}
+        <form method="post" action="{{ url_for('client_restaurer', code=c.code) }}"><button class="lien">Restaurer</button></form>
+        {% else %}
+        <a href="{{ url_for('devis_nouveau', code=c.code) }}">Nouveau devis</a>
+        <form method="post" action="{{ url_for('client_archiver', code=c.code) }}"><button class="lien">Archiver</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="vide">Aucun client.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

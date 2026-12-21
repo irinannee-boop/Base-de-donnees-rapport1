@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block titre %}{% if nouveau %}Nouveau client{% else %}{{ c.nom }}{% endif %}{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>{% if nouveau %}Nouveau client{% else %}{{ c.nom }}{% if c.archive %} <small>(archivé)</small>{% endif %}{% endif %}</h1>
+  <a href="{{ url_for('clients') }}">Retour à la liste</a>
+</div>
+<form class="fiche" method="post">
+  <label>Nom <input name="nom" value="{{ c.nom or '' }}" maxlength="50" required></label>
+  <label>Téléphone <input name="num_tel" value="{{ c.num_tel or '' }}" maxlength="70" required></label>
+  <label>Type
+    <select name="type_client">
+      <option value="physique" {% if c.type_client == 'physique' %}selected{% endif %}>Personne physique</option>
+      <option value="morale" {% if c.type_client == 'morale' %}selected{% endif %}>Personne morale</option>
+    </select>
+  </label>
+  <label>NIU <small>(obligatoire pour une personne morale)</small> <input name="niu" value="{{ c.niu or '' }}" maxlength="70"></label>
+  {% if nouveau %}
+  <h2>Adresse de facturation</h2>
+  <label>Ville <input name="ville" value="{{ c.ville or '' }}" required></label>
+  <label>Quartier <input name="quartier" value="{{ c.quartier or '' }}"></label>
+  <label>Adresse <input name="adresse_complet" value="{{ c.adresse_complet or '' }}" required></label>
+  <label>Boîte postale <input name="boite_postale" value="{{ c.boite_postale or '' }}"></label>
+  {% endif %}
+  <div class="barre"><button class="primaire">Enregistrer</button></div>
+</form>
+
+{% if not nouveau %}
+<h2>Adresses</h2>
+<table>
+  <thead><tr><th>Type</th><th>Adresse</th><th>Ville</th><th></th></tr></thead>
+  <tbody>
+  {% for a in adresses %}
+    <tr><td>{{ a.type_adresse }}</td><td>{{ a.adresse_complet }}{% if a.quartier %}, {{ a.quartier }}{% endif %}</td><td>{{ a.ville }}</td>
+      <td class="actions"><form method="post" action="{{ url_for('adresse_supprimer', code=c.code, id_ad=a.id_ad) }}"><button class="lien">Supprimer</button></form></td></tr>
+  {% else %}
+    <tr><td colspan="4" class="vide">Aucune adresse.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form class="fiche ligne-form" method="post" action="{{ url_for('adresse_ajouter', code=c.code) }}">
+  <select name="type_adresse"><option value="facturation">Facturation</option><option value="chantier">Chantier</option></select>
+  <input name="adresse_complet" placeholder="Adresse" required>
+  <input name="quartier" placeholder="Quartier">
+  <input name="ville" placeholder="Ville" required>
+  <input name="boite_postale" placeholder="BP">
+  <button>Ajouter l'adresse</button>
+</form>
+
+<p class="aide">
+  {{ nb_devis }} document(s) pour ce client. Un client n'est jamais supprimé : on l'archive.
+  {% if not c.archive %}<a class="bouton" href="{{ url_for('devis_nouveau', code=c.code) }}">Nouveau devis</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}
