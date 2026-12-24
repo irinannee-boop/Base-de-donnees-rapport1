@@ -3,7 +3,7 @@
 {% block corps %}
 <div class="entete-page">
   <h1>Devis</h1>
-  <a class="bouton" href="{{ url_for('devis_nouveau') }}">Nouveau devis</a>
+  {% if peut_devis %}<a class="bouton" href="{{ url_for('devis_nouveau') }}">Nouveau devis</a>{% endif %}
 </div>
 <form class="filtres" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Client ou numéro">

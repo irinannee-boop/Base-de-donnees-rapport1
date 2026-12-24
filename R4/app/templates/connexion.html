@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titre %}Connexion{% endblock %}
+{% block corps %}
+<form class="fiche connexion" method="post">
+  <h1>Connexion</h1>
+  <label>Identifiant <input name="nom" autocomplete="username" required autofocus></label>
+  <label>Mot de passe <input name="mot_de_passe" type="password" autocomplete="current-password" required></label>
+  <div class="barre"><button class="primaire">Se connecter</button></div>
+  <p class="aide">Comptes de démonstration (données fictives) : voir le README de l'application.</p>
+</form>
+{% endblock %}

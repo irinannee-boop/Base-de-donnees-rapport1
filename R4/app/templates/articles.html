@@ -3,7 +3,7 @@
 {% block corps %}
 <div class="entete-page">
   <h1>Articles</h1>
-  <span><a href="{{ url_for('familles') }}">Gérer les familles</a> &nbsp; <a class="bouton" href="{{ url_for('article_nouveau') }}">Nouvel article</a></span>
+  {% if est_admin %}<span><a href="{{ url_for('familles') }}">Gérer les familles</a> &nbsp; <a class="bouton" href="{{ url_for('article_nouveau') }}">Nouvel article</a></span>{% endif %}
 </div>
 <form class="filtres" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Référence ou nom">
@@ -21,7 +21,7 @@
       <td>{{ a.ref }}</td>
       <td><a href="{{ url_for('article_modifier', ref=a.ref) }}">{{ a.nom }}</a></td>
       <td>{{ a.nom_famille }}</td><td class="num">{{ a.prix_unitaire_ht | fcfa }}</td><td>{{ a.unite }}</td>
-      <td class="actions"><form method="post" action="{{ url_for('article_supprimer', ref=a.ref) }}" onsubmit="return confirm('Supprimer cet article ?')"><button class="lien">Supprimer</button></form></td>
+      <td class="actions">{% if est_admin %}<form method="post" action="{{ url_for('article_supprimer', ref=a.ref) }}" onsubmit="return confirm('Supprimer cet article ?')"><button class="lien">Supprimer</button></form>{% endif %}</td>
     </tr>
   {% else %}
     <tr><td colspan="6" class="vide">Aucun article.</td></tr>

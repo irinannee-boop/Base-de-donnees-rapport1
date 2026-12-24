@@ -10,10 +10,10 @@ Exemple avec Railway (un service MySQL + un service web) ; le principe est le m�
 
 ## 2. Charger les scripts dans cette base
 
-Depuis votre PC, dans le dossier `R4\script_corriges`, avec l'adresse et le port **publics** notés ci-dessus :
+Depuis votre PC, dans le dossier `R4\scripts`, avec l'adresse et le port **publics** notés ci-dessus :
 
 ```powershell
-$env:MYSQL_PWD = "MOT_DE_PASSE_RAILWAY"; foreach ($f in "01_script_r4.sql","02_script_R4.sql","03_script_R4.sql","04_script_R4.sql","05_audit.sql","06_controle_reglement.sql","07_protection_numero.sql") { mysql -h ADRESSE -P PORT -u root --default-character-set=utf8mb4 -e "source $f"; "$f terminé" }
+$env:MYSQL_PWD = "MOT_DE_PASSE_RAILWAY"; foreach ($f in "01_creation_tables.sql","02_contraintes_triggers.sql","03_totaux_emission.sql","04_donnees_fictives.sql","07_roles_securite.sql","09_fonctions_application.sql") { mysql -h ADRESSE -P PORT -u root --default-character-set=utf8mb4 -e "source $f"; "$f terminé" }
 ```
 
 Si MySQL répond `ERROR 1419 … log_bin_trust_function_creators`, exécuter d'abord :
@@ -37,18 +37,20 @@ puis relancer la boucle.
 | `SECRET_KEY` | une longue phrase secrète (au moins 30 caractères) |
 | `DB_HOST` | `${{MySQL.MYSQLHOST}}` |
 | `DB_PORT` | `${{MySQL.MYSQLPORT}}` |
-| `DB_USER` | `${{MySQL.MYSQLUSER}}` |
-| `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
 | `DB_NAME` | `projet_devis_test` |
 
 (`PORT` est fourni automatiquement par Railway.)
+
+L'application se connecte avec les comptes par rôle créés par `07_roles_securite.sql` (`u_connexion`, `u_admin`, `u_commercial`, `u_comptable`), pas avec `root`. Leurs mots de passe par défaut sont ceux, fictifs, du script 07. Pour les changer : `ALTER USER 'u_admin'@'%' IDENTIFIED BY '...';` dans MySQL, puis ajouter la variable correspondante au service web : `DB_PASSWORD_CONNEXION`, `DB_PASSWORD_ADMIN`, `DB_PASSWORD_COMMERCIAL`, `DB_PASSWORD_COMPTABLE`.
 
 5. *Settings → Networking → Generate Domain* : Railway donne l'adresse publique.
 
 ## 4. Vérifier
 
 - Ouvrir `https://VOTRE-ADRESSE/sante` : doit afficher `"base": "ok"`.
-- Ouvrir `https://VOTRE-ADRESSE/` et refaire le parcours du devis CT-01 (TTC 894 017).
+- Ouvrir `https://VOTRE-ADRESSE/`, se connecter avec `admin.test` (comptes fictifs : voir README), ouvrir le devis CT-01 (TTC 894 017) et cliquer « Télécharger le PDF ».
 
 Sans `SECRET_KEY`, `serveur.py` refuse volontairement de démarrer en ligne.
-L'application n'a pas encore d'écran de connexion (prévu en R5 avec les rôles) : ne communiquez l'adresse qu'au groupe et à l'enseignant.
+## 5. Mettre à jour une base déjà en ligne
+
+Après une modification des scripts, relancer la boucle de l'étape 2 : le script 01 supprime et recrée la base, les autres la remplissent. **Toutes les données saisies en ligne sont effacées** (ce ne sont que des données fictives). Ensuite, sur Railway, *Deployments → Redeploy* du service web.

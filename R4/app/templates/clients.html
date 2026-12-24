@@ -3,7 +3,7 @@
 {% block corps %}
 <div class="entete-page">
   <h1>{% if archives %}Clients archivés{% else %}Clients{% endif %}</h1>
-  <a class="bouton" href="{{ url_for('client_nouveau') }}">Nouveau client</a>
+  {% if peut_clients %}<a class="bouton" href="{{ url_for('client_nouveau') }}">Nouveau client</a>{% endif %}
 </div>
 <form class="filtres" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Nom, téléphone ou NIU">
@@ -17,13 +17,13 @@
     <tr>
       <td><a href="{{ url_for('client_modifier', code=c.code) }}">{{ c.nom }}</a></td>
       <td>{{ c.type_client }}</td><td>{{ c.num_tel }}</td><td>{{ c.niu or '' }}</td>
-      <td class="actions">
+      <td class="actions">{% if peut_clients %}
         {% if archives %}
         <form method="post" action="{{ url_for('client_restaurer', code=c.code) }}"><button class="lien">Restaurer</button></form>
         {% else %}
         <a href="{{ url_for('devis_nouveau', code=c.code) }}">Nouveau devis</a>
         <form method="post" action="{{ url_for('client_archiver', code=c.code) }}"><button class="lien">Archiver</button></form>
-        {% endif %}
+        {% endif %}{% endif %}
       </td>
     </tr>
   {% else %}

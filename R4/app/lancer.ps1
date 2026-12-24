@@ -1,4 +1,4 @@
-# Lance l'application EVTMM en une commande (Windows PowerShell).
+﻿# Lance l'application EVTMM en une commande (Windows PowerShell).
 #
 #   Premier lancement (cree la base a partir des scripts) :  .\lancer.ps1 -ChargerBase
 #   Lancements suivants :                                    .\lancer.ps1
@@ -12,15 +12,17 @@ param(
     [string]$HoteMySQL = "127.0.0.1",
     [int]$PortMySQL = 3306,
     [int]$Port = 5000,                        # port de l'application
-    [string]$Scripts = "..\script_corriges",  # dossier des scripts SQL
+    [string]$Scripts = "..\scripts",  # dossier des scripts SQL
     [switch]$SansNavigateur,
     [switch]$SansLancer
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $base = "projet_devis_test"
-$fichiers = @("01_script_r4.sql", "02_script_R4.sql", "03_script_R4.sql", "04_script_R4.sql",
-              "05_audit.sql", "06_controle_reglement.sql", "07_protection_numero.sql")
+# scripts qui construisent la base, dans l'ordre. Les autres se lancent a part et ne modifient rien :
+# 05_requetes_metier.sql (requetes), 06_tests_integrite.sql (tests), 08_index_explain.sql (EXPLAIN)
+$fichiers = @("01_creation_tables.sql", "02_contraintes_triggers.sql", "03_totaux_emission.sql",
+              "04_donnees_fictives.sql", "07_roles_securite.sql", "09_fonctions_application.sql")
 
 function Arret($texte) { Write-Host ""; Write-Host "PROBLEME : $texte" -ForegroundColor Red; exit 1 }
 
@@ -44,6 +46,8 @@ if (-not $PSBoundParameters.ContainsKey("MotDePasse")) {
     $s = Read-Host "Mot de passe MySQL de '$Utilisateur' (Entree si aucun)" -AsSecureString
     $MotDePasse = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
 }
+$MotDePasse = "$MotDePasse".Trim()         # enleve un espace ou un retour a la ligne pris par le copier-coller
+Write-Host "Mot de passe lu : $($MotDePasse.Length) caracteres"
 $env:MYSQL_PWD = $MotDePasse
 
 try {
@@ -60,12 +64,26 @@ try {
         Write-Host "Chargement de la base depuis $dossier ..."
         Push-Location $dossier
         try {
-            foreach ($f in $fichiers) {
-                if (-not (Test-Path $f)) { Arret "Script manquant : $f" }
-                & $mysql @connexion -e "source $f"
-                if ($LASTEXITCODE -ne 0) { Arret "Erreur dans $f (voir le message ci-dessus)." }
-                Write-Host "  $f : OK" -ForegroundColor Green
+            foreach ($f in $fichiers) { if (-not (Test-Path $f)) { Arret "Script manquant : $f" } }
+            # Le script 01 recree la base : en cas de coupure reseau, on reprend tout depuis le debut (3 essais).
+            for ($essai = 1; $essai -le 3; $essai++) {
+                $rate = $null
+                foreach ($f in $fichiers) {
+                    # Script sans DELIMITER : envoye en un seul paquet (beaucoup plus rapide vers un serveur en ligne)
+                    $bloc = @()
+                    # gros script sans DELIMITER (donnees) : envoye d'un seul bloc, plus robuste si le reseau coupe
+                    if ($essai -lt 3 -and (Get-Item $f).Length -gt 30KB -and -not (Select-String -Path $f -Pattern '^\s*DELIMITER' -Quiet)) { $bloc = @("--delimiter=@@FIN@@") }
+                    & $mysql @connexion @bloc -e "source $f"
+                    if ($LASTEXITCODE -ne 0) { $rate = $f; break }
+                    Write-Host "  $f : OK" -ForegroundColor Green
+                }
+                if (-not $rate) { break }
+                if ($essai -lt 3) {
+                    Write-Host "  Echec dans $rate : nouvel essai ($($essai + 1)/3) dans 5 secondes ..." -ForegroundColor Yellow
+                    Start-Sleep -Seconds 5
+                }
             }
+            if ($rate) { Arret "Erreur dans $rate (voir le message ci-dessus)." }
         } finally { Pop-Location }
     } else {
         Write-Host "Base '$base' deja presente : pas de rechargement (ajoutez -ChargerBase pour repartir de zero)."

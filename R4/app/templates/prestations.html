@@ -3,7 +3,7 @@
 {% block corps %}
 <div class="entete-page">
   <h1>Prestations de main-d'œuvre</h1>
-  <a class="bouton" href="{{ url_for('prestation_nouvelle') }}">Nouvelle prestation</a>
+  {% if est_admin %}<a class="bouton" href="{{ url_for('prestation_nouvelle') }}">Nouvelle prestation</a>{% endif %}
 </div>
 <form class="filtres" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Référence ou désignation">
@@ -17,7 +17,7 @@
       <td>{{ p.references_ }}</td>
       <td><a href="{{ url_for('prestation_modifier', id_servise=p.id_servise) }}">{{ p.designation }}</a></td>
       <td class="num">{{ p.prix_journalier | fcfa }}</td>
-      <td class="actions"><form method="post" action="{{ url_for('prestation_supprimer', id_servise=p.id_servise) }}" onsubmit="return confirm('Supprimer cette prestation ?')"><button class="lien">Supprimer</button></form></td>
+      <td class="actions">{% if est_admin %}<form method="post" action="{{ url_for('prestation_supprimer', id_servise=p.id_servise) }}" onsubmit="return confirm('Supprimer cette prestation ?')"><button class="lien">Supprimer</button></form>{% endif %}</td>
     </tr>
   {% else %}
     <tr><td colspan="4" class="vide">Aucune prestation.</td></tr>

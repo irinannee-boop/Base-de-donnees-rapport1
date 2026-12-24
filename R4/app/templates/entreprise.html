@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titre %}Entreprise{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>Paramètres de l'entreprise</h1>
+  <span class="aide">Ces informations apparaissent dans l'en-tête et le pied de chaque PDF.</span>
+</div>
+<form class="fiche" method="post">
+  {% for c, libelle in champs %}
+    {% if c == 'condition_general' %}
+    <label>{{ libelle }} <textarea name="{{ c }}" rows="4">{{ e[c] or '' }}</textarea></label>
+    {% else %}
+    <label>{{ libelle }} <input name="{{ c }}" value="{{ e[c] if e[c] is not none else '' }}" {% if c in ('raison_social', 'sigle', 'forme_juridique', 'capital', 'niu', 'rccm', 'email', 'telephone', 'ville') %}required{% endif %}></label>
+    {% endif %}
+  {% endfor %}
+  <p class="aide">Les fichiers du logo, du cachet et de la signature se trouvent dans <code>static/identite/</code> (PNG à fond transparent ; le cachet porte la mention SPÉCIMEN).</p>
+  <div class="barre"><button class="primaire">Enregistrer</button></div>
+</form>
+{% endblock %}

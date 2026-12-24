@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block titre %}{{ d.num or titre_type ~ ' brouillon' }}{% endblock %}
+{% block corps %}
+{% set liste = 'devis_liste' if d.type_doc == 'DEVIS' else 'factures_liste' %}
+<div class="entete-page">
+  <h1>{{ titre_type }} {{ d.num or 'brouillon n° ' ~ d.iddoc }} <span class="etat {{ d.statut }}">{{ d.statut | replace('_', ' ') }}</span></h1>
+  <a href="{{ url_for(liste) }}">Retour à la liste</a>
+</div>
+<p class="aide">Client : {% if peut_clients %}<a href="{{ url_for('client_modifier', code=d.code) }}">{{ d.client }}</a>{% else %}{{ d.client }}{% endif %} · {{ d.num_tel }}
+  · créé le {{ d.datecreation.strftime('%d/%m/%Y') }}
+  {% if d.date_emission %} · émis le {{ d.date_emission.strftime('%d/%m/%Y') }}{% endif %}
+  {% if d.type_doc == 'DEVIS' %} · valable jusqu'au {{ d.date_validite.strftime('%d/%m/%Y') }}{% endif %}
+  {% if d.type_doc == 'FACTURE' %} · échéance le {{ d.date_echeance.strftime('%d/%m/%Y') }}{% endif %}
+  {% if d.id_devis %} · devis d'origine : <a href="{{ url_for('devis_voir', iddoc=d.id_devis) }}">{{ d.num_devis }}</a>{% endif %}
+  {% if d.id_facture_origine %} · facture d'origine : <a href="{{ url_for('facture_voir', iddoc=d.id_facture_origine) }}">{{ d.num_origine }}</a>{% endif %}
+</p>
+{% if d.type_doc == 'AVOIR' %}<p class="aide">Motif de l'avoir : <strong>{{ d.motif_avoir }}</strong>{% if editable %} — pour un avoir partiel, réduisez les quantités ou retirez des lignes avant d'émettre.{% endif %}</p>{% endif %}
+
+<div class="deux-colonnes">
+<div>
+  {% if editable %}
+  <form class="fiche compact" method="post" action="{{ url_for('document_entete', iddoc=d.iddoc) }}">
+    <label>Adresse de facturation
+      <select name="id_ad_facturation">
+        {% for a in adresses %}<option value="{{ a.id_ad }}" {% if a.id_ad == d.id_ad_facturation %}selected{% endif %}>{{ a.adresse_complet }} ({{ a.ville }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>Lieu d'exécution
+      <select name="id_ad_lieu_execution">
+        <option value="">Même adresse</option>
+        {% for a in adresses %}<option value="{{ a.id_ad }}" {% if a.id_ad == d.id_ad_lieu_execution %}selected{% endif %}>{{ a.adresse_complet }} ({{ a.ville }})</option>{% endfor %}
+      </select>
+    </label>
+    {% if d.type_doc == 'DEVIS' %}
+    <label>Valable jusqu'au <input type="date" name="date_validite" value="{{ d.date_validite.isoformat() }}" required></label>
+    {% elif d.type_doc == 'FACTURE' %}
+    <label>Date d'échéance <input type="date" name="date_echeance" value="{{ d.date_echeance.isoformat() }}" required></label>
+    {% endif %}
+    <label>Remise en % <small>(ou en FCFA, pas les deux)</small>
+      <input id="remise_pct" name="remise_pct" type="number" min="0" max="100" step="0.01" value="{{ d.remise_pct }}">
+    </label>
+    <label>Remise en FCFA <input id="remise_montant" name="remise_montant" type="number" min="0" step="1" value="{{ d.remise_montant | int }}"></label>
+    <label class="inline"><input id="exonere" type="checkbox" name="exonere" value="1" {% if d.exonere %}checked{% endif %}> Exonéré de TVA</label>
+    <label>Motif de l'exonération <input name="motif_exoneration" value="{{ d.motif_exoneration or '' }}"></label>
+    <div class="barre"><button>Enregistrer l'en-tête</button></div>
+  </form>
+  {% endif %}
+
+  {% for s in sections %}
+  <section class="partie">
+    <h2>{{ s.nom_section }}
+      {% if editable %}
+      <form class="en-ligne" method="post" action="{{ url_for('section_supprimer', iddoc=d.iddoc, id_section=s.id_section) }}" onsubmit="return confirm('Supprimer cette partie et ses lignes ?')"><button class="lien">Supprimer la partie</button></form>
+      {% endif %}
+    </h2>
+
+    {% if s.lignes %}
+    <table class="lignes">
+      <thead><tr><th>Article</th><th class="num">Quantité</th><th>Unité</th><th class="num">Prix unitaire</th><th class="num">Total HT</th><th></th></tr></thead>
+      <tbody>
+      {% for l in s.lignes %}
+        <tr data-type="fourn">
+          <td>{{ l.nom }}<br><small>{{ l.ref }}</small>{% if editable %}<form id="lf{{ l.id_ligne_document }}" method="post" action="{{ url_for('ligne_modifier', iddoc=d.iddoc, id_ligne=l.id_ligne_document) }}"></form>{% endif %}</td>
+          {% if editable %}
+          <td class="num"><input form="lf{{ l.id_ligne_document }}" class="q" name="quantite" type="number" min="0.01" step="0.01" value="{{ l.quantite | qte }}" required></td>
+          <td>{{ l.unite }}</td>
+          <td class="num"><input form="lf{{ l.id_ligne_document }}" class="p" name="prix_unitaire" type="number" min="1" step="1" value="{{ l.prix_unitaire | int }}" required></td>
+          <td class="num total-ligne">{{ l.total | fcfa }}</td>
+          <td class="actions"><button form="lf{{ l.id_ligne_document }}" name="action" value="modifier">Enregistrer</button> <button form="lf{{ l.id_ligne_document }}" name="action" value="supprimer" class="lien">Retirer</button></td>
+          {% else %}
+          <td class="num">{{ l.quantite | qte }}</td><td>{{ l.unite }}</td><td class="num">{{ l.prix_unitaire | fcfa }}</td><td class="num">{{ l.total | fcfa }}</td><td></td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if s.mo %}
+    <table class="lignes">
+      <thead><tr><th>Main-d'œuvre</th><th class="num">Personnes</th><th class="num">Jours</th><th class="num">Prix / jour</th><th class="num">Total HT</th><th></th></tr></thead>
+      <tbody>
+      {% for m in s.mo %}
+        <tr data-type="mo">
+          <td>{{ m.designation }}{% if editable %}<form id="mf{{ m.id_main_doeuvre }}" method="post" action="{{ url_for('mo_modifier', iddoc=d.iddoc, id_mo=m.id_main_doeuvre) }}"></form>{% endif %}</td>
+          {% if editable %}
+          <td class="num"><input form="mf{{ m.id_main_doeuvre }}" class="n" name="nombre_de_main_doeuvre" type="number" min="1" step="1" value="{{ m.nombre_de_main_doeuvre }}" required></td>
+          <td class="num"><input form="mf{{ m.id_main_doeuvre }}" class="j" name="nombre_de_jour" type="number" min="0.01" step="0.01" value="{{ m.nombre_de_jour | qte }}" required></td>
+          <td class="num"><input form="mf{{ m.id_main_doeuvre }}" class="p" name="prix_journalier" type="number" min="1" step="1" value="{{ m.prix_journalier | int }}" required></td>
+          <td class="num total-ligne">{{ m.total | fcfa }}</td>
+          <td class="actions"><button form="mf{{ m.id_main_doeuvre }}" name="action" value="modifier">Enregistrer</button> <button form="mf{{ m.id_main_doeuvre }}" name="action" value="supprimer" class="lien">Retirer</button></td>
+          {% else %}
+          <td class="num">{{ m.nombre_de_main_doeuvre }}</td><td class="num">{{ m.nombre_de_jour | qte }}</td><td class="num">{{ m.prix_journalier | fcfa }}</td><td class="num">{{ m.total | fcfa }}</td><td></td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <p class="sous-total">Sous-total de la partie : <strong>{{ s.sous_total_ht | fcfa }} FCFA</strong></p>
+
+    {% if editable %}
+    <form class="ajout" method="post" action="{{ url_for('ligne_ajouter', iddoc=d.iddoc, id_section=s.id_section) }}">
+      <select name="ref" required onchange="var o=this.selectedOptions[0]; this.form.prix_unitaire.value=o.dataset.prix || ''">
+        <option value="">Ajouter un article…</option>
+        {% for a in articles %}<option value="{{ a.ref }}" data-prix="{{ a.prix_unitaire_ht | int }}">{{ a.nom }} ({{ a.prix_unitaire_ht | fcfa }} / {{ a.unite }})</option>{% endfor %}
+      </select>
+      <input name="quantite" type="number" min="0.01" step="0.01" placeholder="Qté" required>
+      <input name="prix_unitaire" type="number" min="1" step="1" placeholder="Prix">
+      <button>Ajouter</button>
+    </form>
+    <form class="ajout" method="post" action="{{ url_for('mo_ajouter', iddoc=d.iddoc, id_section=s.id_section) }}">
+      <select name="id_servise" required onchange="var o=this.selectedOptions[0]; this.form.prix_journalier.value=o.dataset.prix || ''">
+        <option value="">Ajouter de la main-d'œuvre…</option>
+        {% for v in services %}<option value="{{ v.id_servise }}" data-prix="{{ v.prix_journalier | int }}">{{ v.designation }} ({{ v.prix_journalier | fcfa }} / jour)</option>{% endfor %}
+      </select>
+      <input name="nombre_de_main_doeuvre" type="number" min="1" step="1" placeholder="Pers." required>
+      <input name="nombre_de_jour" type="number" min="0.01" step="0.01" placeholder="Jours" required>
+      <input name="prix_journalier" type="number" min="1" step="1" placeholder="Prix/jour">
+      <button>Ajouter</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  {% if editable %}
+  <form class="ajout" method="post" action="{{ url_for('section_ajouter', iddoc=d.iddoc) }}">
+    <input name="nom_section" placeholder="Nom de la nouvelle partie (ex. II - Main-d'œuvre)">
+    <button>Ajouter une partie</button>
+  </form>
+  {% endif %}
+
+  {% if d.type_doc == 'FACTURE' and reste %}
+  <section class="partie">
+    <h2>Règlements</h2>
+    <table class="lignes">
+      <thead><tr><th>Date</th><th>Mode</th><th>Référence</th>{% if est_admin %}<th>Saisi par</th>{% endif %}<th class="num">Montant</th></tr></thead>
+      <tbody>
+      {% for r in reglements %}
+        <tr><td>{{ r.date_reglement.strftime('%d/%m/%Y') }}</td><td>{{ r.mode_reglement | replace('_', ' ') }}</td><td>{{ r.reference_reglement or '' }}</td>{% if est_admin %}<td>{{ r.nom_utilisateur }}</td>{% endif %}<td class="num">{{ r.montant | fcfa }}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="vide">Aucun règlement.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="sous-total">TTC {{ reste.ttc | fcfa }} − avoirs {{ reste.avoirs | fcfa }} − réglé {{ reste.regle | fcfa }} = reste à payer : <strong id="reste">{{ reste.reste_a_payer | fcfa }} FCFA</strong></p>
+    {% if peut and reste.reste_a_payer > 0 and d.statut in ('emise', 'partiellement_payee') %}
+    <form class="ajout" method="post" action="{{ url_for('reglement_ajouter', iddoc=d.iddoc) }}">
+      <input name="date_reglement" type="date" value="{{ aujourdhui.isoformat() }}" required>
+      <input name="montant" type="number" min="1" max="{{ reste.reste_a_payer | int }}" step="1" placeholder="Montant" required>
+      <select name="mode_reglement">{% for m in modes %}<option value="{{ m }}">{{ m | replace('_', ' ') }}</option>{% endfor %}</select>
+      <input name="reference_reglement" placeholder="Référence (facultatif)">
+      <button>Enregistrer le règlement</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if lies %}
+  <section class="partie">
+    <h2>{{ 'Factures issues de ce devis' if d.type_doc == 'DEVIS' else "Factures d'avoir" }}</h2>
+    <ul>{% for x in lies %}<li><a href="{{ url_for('facture_voir', iddoc=x.iddoc) }}">{{ x.num or 'brouillon n° ' ~ x.iddoc }}</a> <span class="etat {{ x.statut }}">{{ x.statut | replace('_', ' ') }}</span>{% if x.ttc is defined %} — {{ x.ttc | fcfa }} FCFA{% endif %}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+
+<aside class="totaux" id="totaux" data-taux="{{ (taux * 100) | int }}" data-editable="{{ '1' if editable else '0' }}">
+  <h2>Totaux</h2>
+  <dl>
+    <dt>Total HT</dt><dd><span id="t-ht">{{ t.total_ht | fcfa }}</span> FCFA</dd>
+    <dt>Remise</dt><dd>− <span id="t-remise">{{ t.remise | fcfa }}</span> FCFA</dd>
+    <dt>Net HT</dt><dd><span id="t-net">{{ t.net_ht | fcfa }}</span> FCFA</dd>
+    <dt>TVA ({{ taux }} %)</dt><dd><span id="t-tva">{{ t.tva | fcfa }}</span> FCFA</dd>
+    <dt class="gros">Total TTC</dt><dd class="gros"><span id="t-ttc">{{ t.ttc | fcfa }}</span> FCFA</dd>
+  </dl>
+  <p class="lettres" id="lettres">{{ lettres[:1] | upper }}{{ lettres[1:] }}</p>
+  <p><a class="bouton large" href="{{ url_for('document_pdf', iddoc=d.iddoc) }}" target="_blank">Télécharger le PDF</a></p>
+  {% if editable %}
+  <p class="aide">Les montants se recalculent pendant la saisie. Ils sont enregistrés (et recalculés par la base) quand vous cliquez sur « Enregistrer » à côté d'une ligne.</p>
+  <form method="post" action="{{ url_for('document_emettre', iddoc=d.iddoc) }}" onsubmit="return confirm('Émettre ce document ? Il recevra son numéro définitif et ne sera plus modifiable.')">
+    <button class="primaire large">Émettre {{ 'le devis' if d.type_doc == 'DEVIS' else ('la facture' if d.type_doc == 'FACTURE' else "l'avoir") }}</button>
+  </form>
+  <form method="post" action="{{ url_for('document_supprimer', iddoc=d.iddoc) }}" onsubmit="return confirm('Supprimer ce brouillon ?')">
+    <button class="lien">Supprimer le brouillon</button>
+  </form>
+  {% endif %}
+  {% if d.type_doc == 'DEVIS' %}
+    {% if peut and d.statut == 'envoye' %}
+    <form method="post" action="{{ url_for('devis_statut', iddoc=d.iddoc) }}" class="statuts">
+      <button name="statut" value="accepte">Marquer accepté</button>
+      <button name="statut" value="refuse">Marquer refusé</button>
+      <button name="statut" value="expire">Marquer expiré</button>
+    </form>
+    {% endif %}
+    {% if peut_devis %}
+    <form method="post" action="{{ url_for('devis_dupliquer', iddoc=d.iddoc) }}"><button class="large">Dupliquer ce devis</button></form>
+    {% endif %}
+    {% if peut_factures and d.statut == 'accepte' %}
+    <form method="post" action="{{ url_for('devis_facturer', iddoc=d.iddoc) }}" onsubmit="return confirm('Créer la facture à partir de ce devis ?')"><button class="primaire large">Facturer ce devis</button></form>
+    {% endif %}
+  {% elif d.type_doc == 'FACTURE' and peut and d.statut in ('emise', 'partiellement_payee', 'payee') %}
+    <form method="post" action="{{ url_for('facture_avoir', iddoc=d.iddoc) }}" class="fiche compact">
+      <label>Motif de l'avoir <input name="motif" required placeholder="ex. retour de marchandise"></label>
+      <button class="large">Créer une facture d'avoir</button>
+    </form>
+  {% endif %}
+</aside>
+</div>
+<script src="{{ url_for('static', filename='devis.js') }}"></script>
+{% endblock %}

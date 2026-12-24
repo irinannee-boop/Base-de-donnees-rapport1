@@ -8,21 +8,23 @@
 </head>
 <body>
 <header class="haut">
-  <a class="marque" href="{{ url_for('devis_liste') }}">EVTMM <span>devis</span></a>
+  <a class="marque" href="{{ url_for('accueil') if session.uid else url_for('connexion') }}">EVTMM <span>devis &amp; factures</span></a>
+  {% if session.uid %}
+  {% set ep = request.endpoint or '' %}
   <nav>
-    <a href="{{ url_for('devis_liste') }}" {% if request.endpoint and request.endpoint.startswith('devis') %}class="actif"{% endif %}>Devis</a>
-    <a href="{{ url_for('clients') }}" {% if request.endpoint and request.endpoint.startswith(('client', 'adresse')) %}class="actif"{% endif %}>Clients</a>
-    <a href="{{ url_for('articles') }}" {% if request.endpoint and request.endpoint.startswith(('article', 'famille')) %}class="actif"{% endif %}>Articles</a>
-    <a href="{{ url_for('prestations') }}" {% if request.endpoint and request.endpoint.startswith('prestation') %}class="actif"{% endif %}>Prestations</a>
+    <a href="{{ url_for('devis_liste') }}" {% if ep.startswith('devis') %}class="actif"{% endif %}>Devis</a>
+    {% if peut_factures %}<a href="{{ url_for('factures_liste') }}" {% if ep.startswith(('facture', 'reglement')) %}class="actif"{% endif %}>Factures</a>{% endif %}
+    <a href="{{ url_for('clients') }}" {% if ep.startswith(('client', 'adresse')) %}class="actif"{% endif %}>Clients</a>
+    <a href="{{ url_for('articles') }}" {% if ep.startswith(('article', 'famille')) %}class="actif"{% endif %}>Articles</a>
+    <a href="{{ url_for('prestations') }}" {% if ep.startswith('prestation') %}class="actif"{% endif %}>Prestations</a>
+    {% if est_admin %}<a href="{{ url_for('entreprise') }}" {% if ep == 'entreprise' %}class="actif"{% endif %}>Entreprise</a>
+    <a href="{{ url_for('journal') }}" {% if ep == 'journal' %}class="actif"{% endif %}>Journal</a>{% endif %}
   </nav>
-  <form class="util" method="post" action="{{ url_for('choisir_utilisateur') }}">
-    <label for="uid">Utilisateur</label>
-    <select id="uid" name="uid" onchange="this.form.submit()">
-      {% for u in g.utilisateurs %}
-      <option value="{{ u.id_utilisateur }}" {% if u.id_utilisateur == g.uid %}selected{% endif %}>{{ u.nom_utilisateur }}</option>
-      {% endfor %}
-    </select>
+  <form class="util" method="post" action="{{ url_for('deconnexion') }}">
+    <span>{{ session.nom }} <small>({{ session.role }})</small></span>
+    <button class="lien">Se déconnecter</button>
   </form>
+  {% endif %}
 </header>
 <main>
   {% for cat, msg in get_flashed_messages(with_categories=true) %}

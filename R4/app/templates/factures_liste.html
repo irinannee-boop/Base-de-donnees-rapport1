@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block titre %}Factures{% endblock %}
+{% block corps %}
+<div class="entete-page">
+  <h1>Factures et avoirs</h1>
+  <span class="aide">Une facture se crée depuis un devis accepté (bouton « Facturer ce devis »).</span>
+</div>
+<form class="filtres" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Client ou numéro">
+  <select name="type">
+    <option value="">Factures et avoirs</option>
+    <option value="FACTURE" {% if type_doc == 'FACTURE' %}selected{% endif %}>Factures</option>
+    <option value="AVOIR" {% if type_doc == 'AVOIR' %}selected{% endif %}>Avoirs</option>
+  </select>
+  <select name="statut">
+    <option value="">Tous les statuts</option>
+    {% for s in ['brouillon', 'emise', 'partiellement_payee', 'payee', 'annulee_par_avoir'] %}<option value="{{ s }}" {% if s == statut %}selected{% endif %}>{{ s | replace('_', ' ') }}</option>{% endfor %}
+  </select>
+  <button>Filtrer</button>
+</form>
+<table>
+  <thead><tr><th>Numéro</th><th>Type</th><th>Client</th><th>Émise le</th><th>Échéance</th><th>Statut</th><th class="num">Total TTC</th><th class="num">Reste à payer</th></tr></thead>
+  <tbody>
+  {% for d in liste %}
+    <tr>
+      <td><a href="{{ url_for('facture_voir', iddoc=d.iddoc) }}">{{ d.num or 'Brouillon n° ' ~ d.iddoc }}</a></td>
+      <td>{{ 'Avoir' if d.type_doc == 'AVOIR' else 'Facture' }}</td>
+      <td>{{ d.client }}</td>
+      <td>{{ d.date_emission.strftime('%d/%m/%Y') if d.date_emission else '—' }}</td>
+      <td>{{ d.date_echeance.strftime('%d/%m/%Y') if d.type_doc == 'FACTURE' else '' }}</td>
+      <td><span class="etat {{ d.statut }}">{{ d.statut | replace('_', ' ') }}</span></td>
+      <td class="num">{{ d.ttc | fcfa }}</td>
+      <td class="num">{{ d.reste_a_payer | fcfa if d.reste_a_payer is not none else '' }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="vide">Aucune facture.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

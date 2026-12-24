@@ -49,7 +49,7 @@
 
 <p class="aide">
   {{ nb_devis }} document(s) pour ce client. Un client n'est jamais supprimé : on l'archive.
-  {% if not c.archive %}<a class="bouton" href="{{ url_for('devis_nouveau', code=c.code) }}">Nouveau devis</a>{% endif %}
+  {% if not c.archive and peut_devis %}<a class="bouton" href="{{ url_for('devis_nouveau', code=c.code) }}">Nouveau devis</a>{% endif %}
 </p>
 {% endif %}
 {% endblock %}

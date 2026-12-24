@@ -93,3 +93,13 @@ table.lignes input.n { width: 4.5rem; }
   .totaux { position: static; order: -1; }
   main { padding: 1rem; }
 }
+
+/* connexion, montant en lettres, boutons pleine largeur */
+.connexion { max-width: 24rem; margin: 3rem auto; }
+.lettres { font-size: .85rem; font-style: italic; margin: .5rem 0 1rem; }
+a.bouton.large, button.large { display: block; width: 100%; text-align: center; margin-top: .5rem; box-sizing: border-box; }
+.util span small { color: var(--discret); }
+.etat.emise { color: #7a5200; border-color: #c9a24a; }
+.etat.payee { color: var(--ok); border-color: var(--ok); }
+.etat.partiellement_payee { color: #2d5f8a; border-color: #2d5f8a; }
+.etat.annulee_par_avoir { color: var(--erreur); border-color: var(--erreur); }
